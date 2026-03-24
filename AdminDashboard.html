@@ -1,0 +1,24 @@
+<h1>Admin Dashboard</h1>
+<div id="requests">Loading requests...</div>
+<script>
+    google.script.run.withSuccessHandler(function (reqs) {
+        var html = "<table border=1><tr><th>Branch</th><th>Item</th><th>Qty</th><th>Status</th></tr>";
+        reqs.forEach(function (r) {
+            html += "<tr><td>" + r.branch + "</td><td>" + r.item + "</td><td>" + r.qty + "</td><td>";
+            if (r.status === "PENDING") {
+                html += "<button onclick='approve(\"" + r.id + "\")'>Approve</button>";
+            } else {
+                html += r.status;
+            }
+            html += "</td></tr>";
+        });
+        html += "</table>";
+        document.getElementById("requests").innerHTML = html;
+    }).getRequests();
+
+    function approve(id) {
+        google.script.run.approveRequest(id);
+        alert("Request approved!");
+        location.reload();
+    }
+</script>

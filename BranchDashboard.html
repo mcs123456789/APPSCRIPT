@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <style>
+    /* ══════════════════════════════════
+       RESET & BASE
+    ══════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ══════════════════════════════════
+       TOP NAVBAR
+    ══════════════════════════════════ */
+    .navbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 52px;
+      background: #1e90ff;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 14px;
+      z-index: 200;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    .hamburger {
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 4px;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+    .hamburger:hover { background: rgba(255,255,255,0.15); }
+    .hamburger span {
+      display: block;
+      width: 22px; height: 2.5px;
+      background: #fff;
+      border-radius: 2px;
+      transition: transform 0.3s, opacity 0.3s;
+    }
+    /* Animated X when open */
+    body.sidebar-open .hamburger span:nth-child(1) { transform: translateY(7.5px) rotate(45deg); }
+    body.sidebar-open .hamburger span:nth-child(2) { opacity: 0; }
+    body.sidebar-open .hamburger span:nth-child(3) { transform: translateY(-7.5px) rotate(-45deg); }
+
+    .navbar-title {
+      color: #fff;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    /* ══════════════════════════════════
+       SIDEBAR
+    ══════════════════════════════════ */
+    .sidebar {
+      position: fixed;
+      top: 52px; left: 0;
+      width: 230px;
+      height: calc(100vh - 52px);
+      background: #1565c0;
+      transform: translateX(-100%);
+      transition: transform 0.3s ease;
+      z-index: 150;
+      display: flex;
+      flex-direction: column;
+      padding-top: 10px;
+      box-shadow: 3px 0 10px rgba(0,0,0,0.2);
+    }
+    body.sidebar-open .sidebar { transform: translateX(0); }
+
+    .sidebar-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.35);
+      z-index: 140;
+      display: none;
+      top: 52px;
+    }
+    body.sidebar-open .sidebar-overlay { display: block; }
+
+    .sidebar nav { flex: 1; padding: 8px 0; }
+
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      color: rgba(255,255,255,0.85);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      border-left: 4px solid transparent;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      user-select: none;
+    }
+    .sidebar-item:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .sidebar-item.active {
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      border-left-color: #fff;
+      font-weight: 700;
+    }
+    .sidebar-item .icon { font-size: 18px; width: 22px; text-align: center; }
+
+    .sidebar-footer {
+      padding: 14px 20px;
+      font-size: 11px;
+      color: rgba(255,255,255,0.45);
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+
+    /* ══════════════════════════════════
+       MAIN CONTENT
+    ══════════════════════════════════ */
+    .main {
+      margin-top: 52px;
+      padding: 20px;
+      flex: 1;
+    }
+
+    /* ══════════════════════════════════
+       VIEWS
+    ══════════════════════════════════ */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .view-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1e90ff;
+      margin-bottom: 14px;
+    }
+
+    /* ══════════════════════════════════
+       TABLE SCROLL WRAPPER
+    ══════════════════════════════════ */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: calc(100vh - 160px);
+      border: 1px solid #c5d8f0;
+      border-radius: 6px;
+      background: #fff;
+      scrollbar-width: thin;
+      scrollbar-color: #1e90ff #ddeeff;
+    }
+    .table-scroll::-webkit-scrollbar { width: 7px; height: 8px; }
+    .table-scroll::-webkit-scrollbar-track { background: #ddeeff; border-radius: 4px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #1e90ff; border-radius: 4px; }
+
+    /* ══════════════════════════════════
+       TABLE BASE
+    ══════════════════════════════════ */
+    table {
+      border-collapse: collapse;
+      table-layout: fixed;
+      min-width: 100%;
+    }
+
+    th, td {
+      border: 1px solid #c5d8f0;
+      padding: 6px 8px;
+      text-align: center;
+      font-size: 12.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      vertical-align: middle;
+    }
+
+    thead th {
+      background: #1e90ff;
+      color: #fff;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    /* Row # column */
+    td.row-num, th.row-num { width: 38px; background: #e8f1fb; color: #555; font-weight: 600; }
+
+    tbody tr:nth-child(even) { background: #f2f8ff; }
+    tbody tr:hover { background: #ddeeff; }
+
+    /* ── Column widths ── */
+    .col-ts   { width: 140px; }
+    .col-dr   { width: 118px; }
+    .col-desc { width: 210px; }
+    .col-rsn  { width: 155px; }
+    .col-jst  { width: 155px; }
+    .col-qty  { width: 72px;  }
+    .col-ho   { width: 72px;  }
+    .col-br   { width: 72px;  }
+    .col-brs  { width: 72px;  }
+    .col-dsi  { width: 72px;  }
+    .col-inc  { width: 85px;  }
+    .col-rmk  { width: 140px; }
+    .col-act  { width: 80px;  }
+    .col-del  { width: 40px;  }
+
+    /* ══════════════════════════════════
+       INPUTS INSIDE CELLS
+    ══════════════════════════════════ */
+    input[type="text"],
+    input[type="date"],
+    input[type="number"],
+    textarea {
+      width: 100%;
+      padding: 4px 5px;
+      border: 1px solid #b0c8e8;
+      border-radius: 3px;
+      font-size: 12px;
+      font-family: Arial, sans-serif;
+      background: #f7fbff;
+      resize: none;
+      box-sizing: border-box;
+    }
+    textarea { height: 46px; overflow-y: auto; white-space: normal; }
+    input:focus, textarea:focus { outline: 2px solid #1e90ff; background: #fff; }
+
+    /* ══════════════════════════════════
+       BUTTONS
+    ══════════════════════════════════ */
+    .btn {
+      background: #1e90ff;
+      color: #fff;
+      padding: 6px 13px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #0d6efd; }
+    .btn-add {
+      background: #28a745;
+      color: #fff;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+    .btn-add:hover { background: #218838; }
+    .btn-submit-all {
+      background: #1e90ff;
+      color: #fff;
+      padding: 9px 22px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 10px;
+      display: block;
+    }
+    .btn-submit-all:hover { background: #0d6efd; }
+    .btn-del {
+      background: none;
+      border: none;
+      color: #e74c3c;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .btn-del:hover { color: #c0392b; }
+
+    /* ══════════════════════════════════
+       HISTORY — STATUS BADGES
+    ══════════════════════════════════ */
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .badge-pending  { background: #fff3cd; color: #856404; }
+    .badge-approved { background: #d1e7dd; color: #0f5132; }
+    .badge-rejected { background: #f8d7da; color: #842029; }
+
+    /* ══════════════════════════════════
+       FILTER BAR (history)
+    ══════════════════════════════════ */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .filter-bar select, .filter-bar input {
+      padding: 6px 10px;
+      border: 1px solid #b0c8e8;
+      border-radius: 4px;
+      font-size: 13px;
+      background: #fff;
+    }
+    .filter-bar label { font-size: 13px; color: #555; font-weight: 600; }
+
+    /* ══════════════════════════════════
+       NO DATA
+    ══════════════════════════════════ */
+    .no-data {
+      padding: 20px;
+      text-align: center;
+      color: #888;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ══ NAVBAR ══ -->
+  <header class="navbar">
+    <button class="hamburger" onclick="toggleSidebar()" title="Menu">
+      <span></span><span></span><span></span>
+    </button>
+    <span class="navbar-title" id="navTitle">Branch Dashboard &mdash; GIGAHERTZ</span>
+  </header>
+
+  <!-- ══ SIDEBAR OVERLAY ══ -->
+  <div class="sidebar-overlay" onclick="closeSidebar()"></div>
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar">
+    <nav>
+      <div class="sidebar-item active" id="nav-dashboard" onclick="showView('dashboard')">
+        <span class="icon">📊</span> Dashboard
+      </div>
+      <div class="sidebar-item" id="nav-history" onclick="showView('history')">
+        <span class="icon">📂</span> Request History
+      </div>
+    </nav>
+    <div class="sidebar-footer">GIGAHERTZ &copy; 2025</div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <main class="main">
+
+    <!-- ════ VIEW: DASHBOARD ════ -->
+    <div class="view active" id="view-dashboard">
+      <div class="view-title">📊 Dashboard — New Request</div>
+
+      <button class="btn-add" onclick="addRow()">＋ Add Row</button>
+
+      <div class="table-scroll">
+        <table id="inputTable">
+          <colgroup>
+            <col style="width:38px">     <!-- # -->
+            <col class="col-ts">
+            <col class="col-dr">
+            <col class="col-desc">
+            <col class="col-rsn">
+            <col class="col-jst">
+            <col class="col-qty">
+            <col class="col-ho">
+            <col class="col-br">
+            <col class="col-brs">
+            <col class="col-dsi">
+            <col class="col-inc">
+            <col class="col-rmk">
+            <col class="col-del">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="row-num">#</th>
+              <th>TIME STAMP</th>
+              <th>DATE REQ</th>
+              <th>COMPLETE ITEM DESCRIPTION</th>
+              <th>REASON</th>
+              <th>JUSTIFICATION</th>
+              <th>QTY REQ</th>
+              <th>HO INV</th>
+              <th>BR INV</th>
+              <th>BR SO</th>
+              <th>DSI</th>
+              <th>INCOMING</th>
+              <th>REMARKS</th>
+              <th title="Delete row">✕</th>
+            </tr>
+          </thead>
+          <tbody id="inputBody">
+            <!-- rows injected by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <button class="btn-submit-all" onclick="submitAllRows()">✔ Submit All Rows</button>
+    </div>
+
+    <!-- ════ VIEW: REQUEST HISTORY ════ -->
+    <div class="view" id="view-history">
+      <div class="view-title">📂 Request History</div>
+
+      <div class="filter-bar">
+        <label>Status:</label>
+        <select id="filterStatus" onchange="applyFilter()">
+          <option value="">All</option>
+          <option value="PENDING">Pending</option>
+          <option value="APPROVED">Approved</option>
+          <option value="REJECTED">Rejected</option>
+        </select>
+        <label>Search item:</label>
+        <input type="text" id="filterItem" placeholder="Type to search…" oninput="applyFilter()">
+      </div>
+
+      <div class="table-scroll" id="historyScroll">
+        <div id="historyContent"><div class="no-data">Loading…</div></div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    /* ══════════════════════════════════
+       SIDEBAR & VIEW NAVIGATION
+    ══════════════════════════════════ */
+    function toggleSidebar() { document.body.classList.toggle('sidebar-open'); }
+    function closeSidebar()  { document.body.classList.remove('sidebar-open'); }
+
+    function showView(name) {
+      // hide all views
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+
+      document.getElementById('view-' + name).classList.add('active');
+      document.getElementById('nav-'  + name).classList.add('active');
+      closeSidebar();
+
+      if (name === 'history') loadHistory();
+    }
+
+    /* ══════════════════════════════════
+       MULTI-ROW INPUT TABLE
+    ══════════════════════════════════ */
+    var rowCount = 0;
+
+    function createRow() {
+      rowCount++;
+      var n = rowCount;
+      var tr = document.createElement('tr');
+      tr.id = 'row-' + n;
+      tr.innerHTML = `
+        <td class="row-num">${n}</td>
+        <td style="color:#aaa;font-style:italic;font-size:11px;">(auto)</td>
+        <td><input type="date" id="dateReq_${n}"></td>
+        <td><input type="text" id="itemDesc_${n}" placeholder="Item description"></td>
+        <td><textarea id="reason_${n}" placeholder="Reason…"></textarea></td>
+        <td><textarea id="justification_${n}" placeholder="Justification…"></textarea></td>
+        <td><input type="number" id="qty_${n}" placeholder="0" min="0"></td>
+        <td><input type="text" id="hoInv_${n}" placeholder="—"></td>
+        <td><input type="text" id="brInv_${n}" placeholder="—"></td>
+        <td><input type="text" id="brSo_${n}" placeholder="—"></td>
+        <td><input type="text" id="dsi_${n}" placeholder="—"></td>
+        <td><input type="text" id="incoming_${n}" placeholder="—"></td>
+        <td><input type="text" id="remarks_${n}" placeholder="—"></td>
+        <td><button class="btn-del" onclick="deleteRow(${n})" title="Remove row">✕</button></td>
+      `;
+      return tr;
+    }
+
+    function addRow() {
+      document.getElementById('inputBody').appendChild(createRow());
+      renumberRows();
+    }
+
+    function deleteRow(n) {
+      var row = document.getElementById('row-' + n);
+      if (row) row.remove();
+      renumberRows();
+    }
+
+    function renumberRows() {
+      var rows = document.querySelectorAll('#inputBody tr');
+      rows.forEach(function(tr, i) { tr.querySelector('.row-num').textContent = i + 1; });
+    }
+
+    // Start with 8 blank rows
+    (function init() {
+      for (var i = 0; i < 8; i++) addRow();
+    })();
+
+    /* ══════════════════════════════════
+       SUBMIT ALL ROWS
+    ══════════════════════════════════ */
+    function submitAllRows() {
+      var rows = document.querySelectorAll('#inputBody tr');
+      var requests = [];
+      var errors = [];
+
+      rows.forEach(function(tr, idx) {
+        var n = tr.id.replace('row-', '');
+        var dateReq       = document.getElementById('dateReq_' + n).value.trim();
+        var item          = document.getElementById('itemDesc_' + n).value.trim();
+        var reason        = document.getElementById('reason_' + n).value.trim();
+        var justification = document.getElementById('justification_' + n).value.trim();
+        var qty           = document.getElementById('qty_' + n).value.trim();
+        var hoInv         = document.getElementById('hoInv_' + n).value.trim();
+        var brInv         = document.getElementById('brInv_' + n).value.trim();
+        var brSo          = document.getElementById('brSo_' + n).value.trim();
+        var dsi           = document.getElementById('dsi_' + n).value.trim();
+        var incoming      = document.getElementById('incoming_' + n).value.trim();
+        var remarks       = document.getElementById('remarks_' + n).value.trim();
+
+        // skip fully empty rows silently
+        if (!dateReq && !item && !reason && !justification && !qty) return;
+
+        if (!dateReq || !item || !reason || !justification || !qty) {
+          errors.push('Row ' + (idx + 1) + ': Please fill DATE REQ, ITEM, REASON, JUSTIFICATION, and QTY.');
+          return;
+        }
+
+        requests.push([dateReq, item, reason, justification, qty, hoInv, brInv, brSo, dsi, incoming, remarks]);
+      });
+
+      if (errors.length > 0) {
+        alert("Fix the following before submitting:\n\n" + errors.join('\n'));
+        return;
+      }
+      if (requests.length === 0) {
+        alert("No rows to submit. Please fill in at least one row.");
+        return;
+      }
+
+      // Submit each row sequentially
+      var submitted = 0;
+      function submitNext() {
+        if (submitted >= requests.length) {
+          alert(requests.length + ' request(s) submitted successfully!');
+          // Clear table and reset
+          document.getElementById('inputBody').innerHTML = '';
+          rowCount = 0;
+          for (var i = 0; i < 3; i++) addRow();
+          return;
+        }
+        var r = requests[submitted++];
+        google.script.run.withSuccessHandler(submitNext).submitBranchRequest(
+          r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10]
+        );
+      }
+      submitNext();
+    }
+
+    /* ══════════════════════════════════
+       HISTORY VIEW
+    ══════════════════════════════════ */
+    var allRequests = [];
+
+    function loadHistory() {
+      document.getElementById('historyContent').innerHTML = '<div class="no-data">Loading…</div>';
+      google.script.run.withSuccessHandler(function(reqs) {
+        allRequests = reqs || [];
+        applyFilter();
+      }).getBranchRequests();
+    }
+
+    function applyFilter() {
+      var statusFilter = document.getElementById('filterStatus').value.toUpperCase();
+      var itemFilter   = (document.getElementById('filterItem').value || '').toLowerCase();
+
+      var filtered = allRequests.filter(function(r) {
+        var matchStatus = !statusFilter || (r.status || '').toUpperCase() === statusFilter;
+        var matchItem   = !itemFilter   || (r.item || '').toLowerCase().includes(itemFilter);
+        return matchStatus && matchItem;
+      });
+
+      renderHistory(filtered);
+    }
+
+    function renderHistory(reqs) {
+      if (!reqs || reqs.length === 0) {
+        document.getElementById('historyContent').innerHTML = '<div class="no-data">No records found.</div>';
+        return;
+      }
+
+      var html = `
+        <table>
+          <colgroup>
+            <col style="width:38px">
+            <col style="width:140px">
+            <col style="width:118px">
+            <col style="width:210px">
+            <col style="width:155px">
+            <col style="width:155px">
+            <col style="width:72px">
+            <col style="width:72px">
+            <col style="width:72px">
+            <col style="width:72px">
+            <col style="width:72px">
+            <col style="width:85px">
+            <col style="width:140px">
+            <col style="width:95px">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>TIME STAMP</th>
+              <th>DATE REQ</th>
+              <th>COMPLETE ITEM DESCRIPTION</th>
+              <th>REASON</th>
+              <th>JUSTIFICATION</th>
+              <th>QTY REQ</th>
+              <th>HO INV</th>
+              <th>BR INV</th>
+              <th>BR SO</th>
+              <th>DSI</th>
+              <th>INCOMING</th>
+              <th>REMARKS</th>
+              <th>STATUS</th>
+            </tr>
+          </thead>
+          <tbody>`;
+
+      reqs.forEach(function(r, i) {
+        var status = (r.status || 'PENDING').toUpperCase();
+        var badgeClass = status === 'APPROVED' ? 'badge-approved'
+                       : status === 'REJECTED' ? 'badge-rejected'
+                       : 'badge-pending';
+        html += `<tr>
+          <td class="row-num">${i + 1}</td>
+          <td>${r.timestamp || '—'}</td>
+          <td>${r.date      || '—'}</td>
+          <td>${r.item      || '—'}</td>
+          <td>${r.reason    || '—'}</td>
+          <td>${r.justification || '—'}</td>
+          <td>${r.qty       || '—'}</td>
+          <td>${r.hoinv     || '—'}</td>
+          <td>${r.brinv     || '—'}</td>
+          <td>${r.brso      || '—'}</td>
+          <td>${r.dsi       || '—'}</td>
+          <td>${r.incoming  || '—'}</td>
+          <td>${r.remarks   || '—'}</td>
+          <td><span class="badge ${badgeClass}">${status}</span></td>
+        </tr>`;
+      });
+
+      html += '</tbody></table>';
+      document.getElementById('historyContent').innerHTML = html;
+    }
+  </script>
+</body>
+</html>
